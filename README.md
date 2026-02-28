@@ -8,25 +8,29 @@ Packages are installed into a new btrfs snapshot using `transactional-update --c
 
 decman and this plugin are not available from PyPI. They are installed from Git into a persistent virtual environment.
 
+On MicroOS the root filesystem is read-only. All installation must go through `transactional-update` so changes are applied atomically in a new btrfs snapshot.
+
 ### On a running MicroOS system
 
-Install Python and create a persistent venv at `/opt/decman/`:
-
 ```bash
+# Install Python and git into a new snapshot
 transactional-update pkg install python3 python3-pip git-core
 systemctl reboot
 
-python3 -m venv /opt/decman
-/opt/decman/bin/pip install git+https://github.com/kiviktnm/decman.git
-/opt/decman/bin/pip install git+https://github.com/kiviktnm/decman-microos.git
-ln -sf /opt/decman/bin/decman /usr/local/bin/decman
+# Create a persistent venv and install decman + plugin (batched into one snapshot)
+transactional-update run python3 -m venv /opt/decman
+transactional-update --continue run /opt/decman/bin/pip install \
+  git+https://github.com/kiviktnm/decman.git \
+  git+https://github.com/kiviktnm/decman-microos.git
+transactional-update --continue run ln -sf /opt/decman/bin/decman /usr/local/bin/decman
+systemctl reboot
 ```
 
-The venv at `/opt/decman/` persists across transactional-update reboots since it lives on the root filesystem.
+The venv at `/opt/decman/` is part of the btrfs snapshot — it rolls back with the system if a rollback is performed.
 
 ### Via Combustion (VM first boot)
 
-When deploying MicroOS VMs from a pre-built image, a [Combustion](https://en.opensuse.org/Portal:MicroOS/Combustion) script can bootstrap decman on first boot. During Combustion the filesystem is writable, so `zypper` is used directly:
+When deploying MicroOS VMs from a pre-built image, a [Combustion](https://en.opensuse.org/Portal:MicroOS/Combustion) script can bootstrap decman on first boot. During Combustion the filesystem is writable, so `zypper` and `pip` are used directly:
 
 ```bash
 #!/bin/bash
