@@ -33,7 +33,6 @@ class MicroOS(plugins.Plugin):
 
     def __init__(self) -> None:
         self.packages: set[str] = set()
-        self.ignored_packages: set[str] = set()
         self.commands = MicroOSCommands()
 
     def available(self) -> bool:
@@ -70,8 +69,8 @@ class MicroOS(plugins.Plugin):
             store.ensure("microos_packages", set())
             previously_declared: set[str] = store["microos_packages"]
 
-            to_install = self.packages - installed - self.ignored_packages
-            to_remove = (previously_declared - self.packages) & installed - self.ignored_packages
+            to_install = self.packages - installed
+            to_remove = (previously_declared - self.packages) & installed
 
             made_changes = False
 

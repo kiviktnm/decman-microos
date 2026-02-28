@@ -240,68 +240,6 @@ def test_apply_returns_false_on_command_failure(
     assert traceback_called
 
 
-def test_ignored_packages_not_installed_or_removed(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    plugin = microos_plugin.MicroOS()
-    store = FakeStore()
-
-    # "ignored-installed" is installed but not desired -> would be removed if not ignored
-    # "ignored-uninstalled" is desired but not installed -> would be installed if not ignored
-    plugin.packages = {"already", "new", "ignored-uninstalled"}
-    plugin.ignored_packages = {"ignored-installed", "ignored-uninstalled"}
-
-    # Previously declared "ignored-installed" so it's a removal candidate
-    store["microos_packages"] = {"already", "ignored-installed"}
-
-    class FakeInterface:
-        def __init__(self, commands) -> None:
-            self.install_called_with: set[str] | None = None
-            self.remove_called_with: set[str] | None = None
-
-        def get_installed(self) -> set[str]:
-            return {"already", "ignored-installed"}
-
-        def install(self, pkgs: set[str]) -> None:
-            self.install_called_with = pkgs
-
-        def remove(self, pkgs: set[str]) -> None:
-            self.remove_called_with = pkgs
-
-    fake_iface = FakeInterface(None)
-
-    def fake_iface_ctor(commands) -> FakeInterface:
-        return fake_iface
-
-    monkeypatch.setattr(microos_plugin, "MicroOSInterface", fake_iface_ctor)
-
-    printed_lists: list[tuple[str, list[str]]] = []
-    monkeypatch.setattr(
-        microos_plugin.output,
-        "print_list",
-        lambda title, items, **kw: printed_lists.append((title, items)),
-    )
-    monkeypatch.setattr(microos_plugin.output, "print_summary", lambda *a, **kw: None)
-
-    ok = plugin.apply(store, dry_run=False)
-
-    assert ok is True
-
-    # ignored-installed must not be removed
-    if fake_iface.remove_called_with is not None:
-        assert "ignored-installed" not in fake_iface.remove_called_with
-
-    # ignored-uninstalled must not be installed
-    assert fake_iface.install_called_with is not None
-    assert "ignored-uninstalled" not in fake_iface.install_called_with
-
-    # "new" is the only package that should be installed
-    install_list = next(
-        (items for title, items in printed_lists if "Installing" in title), None
-    )
-    assert install_list == ["new"]
-
-
 def test_commands_builder() -> None:
     cmds = microos_plugin.MicroOSCommands()
 
