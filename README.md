@@ -17,10 +17,11 @@ On MicroOS the root filesystem is read-only. All installation must go through `t
 transactional-update pkg install python3 python3-pip git-core
 systemctl reboot
 
-# Create a persistent venv and install decman + plugin (batched into one snapshot)
+# Create a persistent venv and install decman + plugins (batched into one snapshot)
 transactional-update run python3 -m venv /opt/decman
 transactional-update --continue run /opt/decman/bin/pip install \
   git+https://github.com/kiviktnm/decman.git \
+  "decman-systemd @ git+https://github.com/kiviktnm/decman.git#subdirectory=plugins/decman-systemd" \
   git+https://github.com/kiviktnm/decman-microos.git
 transactional-update --continue run ln -sf /opt/decman/bin/decman /usr/local/bin/decman
 systemctl reboot
@@ -42,7 +43,9 @@ zypper --non-interactive install python3 python3-pip git-core
 # Install decman into a persistent venv
 python3 -m venv /opt/decman
 /opt/decman/bin/pip install git+https://github.com/kiviktnm/decman.git
-/opt/decman/bin/pip install git+https://github.com/kiviktnm/decman-microos.git
+/opt/decman/bin/pip install \
+  "decman-systemd @ git+https://github.com/kiviktnm/decman.git#subdirectory=plugins/decman-systemd" \
+  git+https://github.com/kiviktnm/decman-microos.git
 ln -sf /opt/decman/bin/decman /usr/local/bin/decman
 
 # Optional: run initial decman apply
@@ -53,11 +56,12 @@ Place this script as `script` on a Combustion-configured disk (USB or cloud-init
 
 ### Updating
 
-To update decman or the plugin on a running system:
+To update decman or the plugins on a running system:
 
 ```bash
 transactional-update run /opt/decman/bin/pip install --upgrade \
   git+https://github.com/kiviktnm/decman.git \
+  "decman-systemd @ git+https://github.com/kiviktnm/decman.git#subdirectory=plugins/decman-systemd" \
   git+https://github.com/kiviktnm/decman-microos.git
 systemctl reboot
 ```
