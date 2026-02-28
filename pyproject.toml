@@ -3,7 +3,7 @@ name = "decman-microos"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
-  "decman>=1.2.1",
+  "decman @ git+https://github.com/kiviktnm/decman.git",
 ]
 
 [dependency-groups]
