@@ -5,6 +5,7 @@ import decman.core.error as errors
 import decman.core.module as module
 import decman.core.output as output
 import decman.core.store as _store
+
 import decman.plugins as plugins
 
 
@@ -14,7 +15,7 @@ def packages(fn):
 
     Return type of ``fn``: ``set[str]``
     """
-    fn.__microos__packages__ = True
+    fn.__micro_os__packages__ = True
     return fn
 
 
@@ -29,7 +30,7 @@ class MicroOS(plugins.Plugin):
     packages are never touched.
     """
 
-    NAME = "microos"
+    NAME = "micro_os"
 
     def __init__(self) -> None:
         self.packages: set[str] = set()
@@ -39,35 +40,38 @@ class MicroOS(plugins.Plugin):
         return shutil.which("transactional-update") is not None
 
     def process_modules(self, store: _store.Store, modules: list[module.Module]):
-        store.ensure("microos_packages_for_module", {})
+        store.ensure("micro_os_packages_for_module", {})
 
         for mod in modules:
-            store["microos_packages_for_module"].setdefault(mod.name, set())
+            store["micro_os_packages_for_module"].setdefault(mod.name, set())
 
             mod_packages = set().union(
-                *plugins.run_methods_with_attribute(mod, "__microos__packages__")
+                *plugins.run_methods_with_attribute(mod, "__micro_os__packages__")
             )
 
-            if store["microos_packages_for_module"][mod.name] != mod_packages:
+            if store["micro_os_packages_for_module"][mod.name] != mod_packages:
                 mod._changed = True
                 output.print_debug(
-                    f"Module '{mod.name}' set to changed due to modified microos packages."
+                    f"Module '{mod.name}' set to changed due to modified micro_os packages."
                 )
 
             self.packages |= mod_packages
 
-            store["microos_packages_for_module"][mod.name] = mod_packages
+            store["micro_os_packages_for_module"][mod.name] = mod_packages
 
     def apply(
-        self, store: _store.Store, dry_run: bool = False, params: list[str] | None = None
+        self,
+        store: _store.Store,
+        dry_run: bool = False,
+        params: list[str] | None = None,
     ) -> bool:
         try:
             interface = MicroOSInterface(self.commands)
 
             installed = interface.get_installed()
 
-            store.ensure("microos_packages", set())
-            previously_declared: set[str] = store["microos_packages"]
+            store.ensure("micro_os_packages", set())
+            previously_declared: set[str] = store["micro_os_packages"]
 
             to_install = self.packages - installed
             to_remove = (previously_declared - self.packages) & installed
@@ -86,7 +90,7 @@ class MicroOS(plugins.Plugin):
                     interface.install(to_install)
                     made_changes = True
 
-            store["microos_packages"] = self.packages
+            store["micro_os_packages"] = self.packages
 
             if made_changes:
                 output.print_summary(

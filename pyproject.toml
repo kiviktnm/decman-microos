@@ -1,5 +1,5 @@
 [project]
-name = "decman-microos"
+name = "decman-micro-os"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
@@ -13,7 +13,7 @@ dev = [
 ]
 
 [project.entry-points."decman.plugins"]
-microos = "decman.plugins.microos:MicroOS"
+micro_os = "decman.plugins.micro_os:MicroOS"
 
 [build-system]
 requires = ["setuptools>=61.0"]

@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 
-from decman.plugins import microos as microos_plugin
+from decman.plugins import micro_os as micro_os_plugin
 
 
 class FakeStore(dict):
@@ -21,17 +21,17 @@ class FakeModule:
 def test_process_modules_collects_packages_and_marks_changed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    plugin = microos_plugin.MicroOS()
+    plugin = micro_os_plugin.MicroOS()
     store = FakeStore()
     mod1 = FakeModule("mod1", {"pkg1", "pkg2"})
     mod2 = FakeModule("mod2", {"pkg3"})
 
     def fake_run_methods_with_attribute(mod: FakeModule, attr: str) -> list[set[str]]:
-        assert attr == "__microos__packages__"
+        assert attr == "__micro_os__packages__"
         return [mod._packages]
 
     monkeypatch.setattr(
-        microos_plugin.plugins,
+        micro_os_plugin.plugins,
         "run_methods_with_attribute",
         fake_run_methods_with_attribute,
     )
@@ -41,8 +41,8 @@ def test_process_modules_collects_packages_and_marks_changed(
     # packages collected
     assert plugin.packages == {"pkg1", "pkg2", "pkg3"}
     # stored mapping per module
-    assert store["microos_packages_for_module"]["mod1"] == {"pkg1", "pkg2"}
-    assert store["microos_packages_for_module"]["mod2"] == {"pkg3"}
+    assert store["micro_os_packages_for_module"]["mod1"] == {"pkg1", "pkg2"}
+    assert store["micro_os_packages_for_module"]["mod2"] == {"pkg3"}
     # modules marked changed (first run)
     assert mod1._changed is True
     assert mod2._changed is True
@@ -51,17 +51,17 @@ def test_process_modules_collects_packages_and_marks_changed(
 def test_process_modules_does_not_mark_unchanged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    plugin = microos_plugin.MicroOS()
+    plugin = micro_os_plugin.MicroOS()
     store = FakeStore()
     # Pre-populate store with same packages
-    store["microos_packages_for_module"] = {"mod1": {"pkg1"}}
+    store["micro_os_packages_for_module"] = {"mod1": {"pkg1"}}
     mod1 = FakeModule("mod1", {"pkg1"})
 
     def fake_run_methods_with_attribute(mod: FakeModule, attr: str) -> list[set[str]]:
         return [mod._packages]
 
     monkeypatch.setattr(
-        microos_plugin.plugins,
+        micro_os_plugin.plugins,
         "run_methods_with_attribute",
         fake_run_methods_with_attribute,
     )
@@ -74,14 +74,14 @@ def test_process_modules_does_not_mark_unchanged(
 def test_apply_dry_run_computes_sets_correctly(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    plugin = microos_plugin.MicroOS()
+    plugin = micro_os_plugin.MicroOS()
     store = FakeStore()
 
     # Desired state
     plugin.packages = {"keep", "new-pkg"}
 
     # Previously declared by decman
-    store["microos_packages"] = {"keep", "old-managed"}
+    store["micro_os_packages"] = {"keep", "old-managed"}
 
     class FakeInterface:
         def __init__(self, commands) -> None:
@@ -102,7 +102,7 @@ def test_apply_dry_run_computes_sets_correctly(
     def fake_iface_ctor(commands) -> FakeInterface:
         return fake_iface
 
-    monkeypatch.setattr(microos_plugin, "MicroOSInterface", fake_iface_ctor)
+    monkeypatch.setattr(micro_os_plugin, "MicroOSInterface", fake_iface_ctor)
 
     printed_lists: list[tuple[str, list[str]]] = []
     printed_summaries: list[str] = []
@@ -113,8 +113,8 @@ def test_apply_dry_run_computes_sets_correctly(
     def fake_print_summary(msg: str) -> None:
         printed_summaries.append(msg)
 
-    monkeypatch.setattr(microos_plugin.output, "print_list", fake_print_list)
-    monkeypatch.setattr(microos_plugin.output, "print_summary", fake_print_summary)
+    monkeypatch.setattr(micro_os_plugin.output, "print_list", fake_print_list)
+    monkeypatch.setattr(micro_os_plugin.output, "print_summary", fake_print_summary)
 
     ok = plugin.apply(store, dry_run=True)
 
@@ -147,14 +147,14 @@ def test_apply_only_removes_previously_managed_packages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Base system packages that were never declared by decman must not be removed."""
-    plugin = microos_plugin.MicroOS()
+    plugin = micro_os_plugin.MicroOS()
     store = FakeStore()
 
     # Currently declaring nothing
     plugin.packages = set()
 
     # Previously declared only "managed-pkg"
-    store["microos_packages"] = {"managed-pkg"}
+    store["micro_os_packages"] = {"managed-pkg"}
 
     class FakeInterface:
         def __init__(self, commands) -> None:
@@ -175,15 +175,15 @@ def test_apply_only_removes_previously_managed_packages(
     def fake_iface_ctor(commands) -> FakeInterface:
         return fake_iface
 
-    monkeypatch.setattr(microos_plugin, "MicroOSInterface", fake_iface_ctor)
+    monkeypatch.setattr(micro_os_plugin, "MicroOSInterface", fake_iface_ctor)
 
     printed_lists: list[tuple[str, list[str]]] = []
     monkeypatch.setattr(
-        microos_plugin.output,
+        micro_os_plugin.output,
         "print_list",
         lambda title, items, **kw: printed_lists.append((title, items)),
     )
-    monkeypatch.setattr(microos_plugin.output, "print_summary", lambda *a, **kw: None)
+    monkeypatch.setattr(micro_os_plugin.output, "print_summary", lambda *a, **kw: None)
 
     ok = plugin.apply(store, dry_run=False)
 
@@ -201,7 +201,7 @@ def test_apply_only_removes_previously_managed_packages(
 def test_apply_returns_false_on_command_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    plugin = microos_plugin.MicroOS()
+    plugin = micro_os_plugin.MicroOS()
     store = FakeStore()
     plugin.packages = set()
 
@@ -210,24 +210,24 @@ def test_apply_returns_false_on_command_failure(
             pass
 
         def get_installed(self) -> set[str]:
-            raise microos_plugin.errors.CommandFailedError(
+            raise micro_os_plugin.errors.CommandFailedError(
                 ["rpm", "-qa"], 1, "rpm query failed"
             )
 
-    monkeypatch.setattr(microos_plugin, "MicroOSInterface", FailingInterface)
+    monkeypatch.setattr(micro_os_plugin, "MicroOSInterface", FailingInterface)
 
     errors_logged: list[str] = []
     continuations: list[str] = []
     traceback_called: list[bool] = []
 
     monkeypatch.setattr(
-        microos_plugin.output, "print_error", lambda msg: errors_logged.append(msg)
+        micro_os_plugin.output, "print_error", lambda msg: errors_logged.append(msg)
     )
     monkeypatch.setattr(
-        microos_plugin.output, "print_traceback", lambda: traceback_called.append(True)
+        micro_os_plugin.output, "print_traceback", lambda: traceback_called.append(True)
     )
     monkeypatch.setattr(
-        microos_plugin.output,
+        micro_os_plugin.output,
         "print_command_output",
         lambda msg: continuations.append(msg),
     )
@@ -241,12 +241,22 @@ def test_apply_returns_false_on_command_failure(
 
 
 def test_commands_builder() -> None:
-    cmds = microos_plugin.MicroOSCommands()
+    cmds = micro_os_plugin.MicroOSCommands()
 
     assert cmds.list_installed() == ["rpm", "-qa", "--qf", "%{NAME}\n"]
     assert cmds.install({"b", "a"}) == [
-        "transactional-update", "--continue", "pkg", "install", "a", "b"
+        "transactional-update",
+        "--continue",
+        "pkg",
+        "install",
+        "a",
+        "b",
     ]
     assert cmds.remove({"b", "a"}) == [
-        "transactional-update", "--continue", "pkg", "remove", "a", "b"
+        "transactional-update",
+        "--continue",
+        "pkg",
+        "remove",
+        "a",
+        "b",
     ]

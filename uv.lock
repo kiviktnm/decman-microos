@@ -17,7 +17,7 @@ version = "1.2.1"
 source = { git = "https://github.com/kiviktnm/decman.git#8c54220dbcb793836e99c567c43718aaed08acd2" }
 
 [[package]]
-name = "decman-microos"
+name = "decman-micro-os"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
